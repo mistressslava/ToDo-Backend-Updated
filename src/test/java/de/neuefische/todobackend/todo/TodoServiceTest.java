@@ -1,5 +1,12 @@
 package de.neuefische.todobackend.todo;
 
+import de.neuefische.todobackend.todo.dto.NewTodo;
+import de.neuefische.todobackend.todo.model.IdService;
+import de.neuefische.todobackend.todo.model.Todo;
+import de.neuefische.todobackend.todo.model.TodoStatus;
+import de.neuefische.todobackend.todo.model.UpdateTodo;
+import de.neuefische.todobackend.todo.repository.TodoRepository;
+import de.neuefische.todobackend.todo.service.TodoService;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -57,9 +64,9 @@ class TodoServiceTest {
     void updateTodo() {
         //GIVEN
         String id = "123";
-        UpdateTodo todoToUpdate = new UpdateTodo("test-description", TodoStatus.IN_PROGRESS);
+        UpdateTodo todoToUpdate = new UpdateTodo("test-description", TodoStatus.IN_PROCESS);
 
-        Todo updatedTodo = new Todo("123", "test-description", TodoStatus.IN_PROGRESS);
+        Todo updatedTodo = new Todo("123", "test-description", TodoStatus.IN_PROCESS);
 
         when(todoRepository.save(updatedTodo)).thenReturn(updatedTodo);
 
