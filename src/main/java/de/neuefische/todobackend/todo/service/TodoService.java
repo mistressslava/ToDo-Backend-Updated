@@ -15,10 +15,12 @@ public class TodoService {
 
     private final TodoRepository todoRepository;
     private final IdService idService;
+    private final ChatGPTService chatGPTService;
 
-    public TodoService(TodoRepository todoRepository, IdService idService) {
+    public TodoService(TodoRepository todoRepository, IdService idService, ChatGPTService chatGPTService) {
         this.todoRepository = todoRepository;
         this.idService = idService;
+        this.chatGPTService = chatGPTService;
     }
 
     public List<Todo> findAllTodos() {
@@ -34,7 +36,8 @@ public class TodoService {
         }
         String id = idService.randomId();
 
-        Todo todoToSave = new Todo(id, newTodo.description(), newTodo.status());
+        String checkedDescription = chatGPTService.checkSpelling(newTodo.description());
+        Todo todoToSave = new Todo(id, checkedDescription, newTodo.status());
 
         return todoRepository.save(todoToSave);
     }
@@ -46,10 +49,10 @@ public class TodoService {
         if (todo.status() == null) {
             throw new IllegalArgumentException("Status must not be null");
         }
-        Todo existing = todoRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("Todo with id %s does not exist".formatted(id)));
 
-        Todo updated = new Todo(existing.id(), todo.description().trim(), todo.status());
+        String checkedDescription = chatGPTService.checkSpelling(todo.description());
+
+        Todo updated = new Todo(id, checkedDescription, todo.status());
         return todoRepository.save(updated);
     }
 
@@ -59,9 +62,8 @@ public class TodoService {
     }
 
     public void deleteTodo(String id) {
-        if (!todoRepository.existsById(id)) {
-            throw new NoSuchElementException("Todo with id: \" + id + \" not found!");
-        }
-        todoRepository.deleteById(id);
+        Todo todo = todoRepository.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("Todo with id: " + id + " not found!"));
+        todoRepository.delete(todo);
     }
 }

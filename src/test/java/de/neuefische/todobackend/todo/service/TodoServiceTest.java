@@ -1,4 +1,4 @@
-package de.neuefische.todobackend.todo;
+package de.neuefische.todobackend.todo.service;
 
 import de.neuefische.todobackend.todo.dto.NewTodo;
 import de.neuefische.todobackend.todo.model.IdService;
@@ -6,7 +6,7 @@ import de.neuefische.todobackend.todo.model.Todo;
 import de.neuefische.todobackend.todo.model.TodoStatus;
 import de.neuefische.todobackend.todo.model.UpdateTodo;
 import de.neuefische.todobackend.todo.repository.TodoRepository;
-import de.neuefische.todobackend.todo.service.TodoService;
+import net.bytebuddy.implementation.bytecode.Throw;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -20,7 +20,8 @@ class TodoServiceTest {
 
     TodoRepository todoRepository = mock(TodoRepository.class);
     IdService idService = mock(IdService.class);
-    TodoService todoService = new TodoService(todoRepository, idService);
+    ChatGPTService chatGPTService = mock(ChatGPTService.class);
+    TodoService todoService = new TodoService(todoRepository, idService, chatGPTService);
 
     @Test
     void findAllTodos() {
@@ -116,13 +117,28 @@ class TodoServiceTest {
     void deleteTodo() {
         //GIVEN
         String id = "1";
-        doNothing().when(todoRepository).deleteById(id);
+        Todo todo = new Todo("1", "Test", TodoStatus.OPEN);
+        when(todoRepository.findById(id)).thenReturn(Optional.of(todo));
 
+        doNothing().when(todoRepository).deleteById(id);
         //WHEN
 
         todoService.deleteTodo(id);
 
         //THEN
-        verify(todoRepository).deleteById(id);
+        verify(todoRepository).delete(todo);
+    }
+
+    @Test
+    void deleteTodoWhenNotExistsThrowsException() {
+        //GIVEN
+        String id = "99";
+        when(todoRepository.findById(id)).thenReturn(Optional.empty());
+
+        doNothing().when(todoRepository).deleteById(id);
+
+        //WHEN
+        assertThrows(NoSuchElementException.class, () -> todoService.deleteTodo(id));
+        verify(todoRepository, never()).delete(any());
     }
 }

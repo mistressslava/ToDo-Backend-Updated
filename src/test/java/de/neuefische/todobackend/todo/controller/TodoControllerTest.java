@@ -1,9 +1,10 @@
-package de.neuefische.todobackend.todo;
+package de.neuefische.todobackend.todo.controller;
 
 import de.neuefische.todobackend.todo.model.Todo;
 import de.neuefische.todobackend.todo.model.TodoStatus;
 import de.neuefische.todobackend.todo.repository.TodoRepository;
 import jakarta.servlet.ServletException;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -27,19 +28,48 @@ class TodoControllerTest {
     @Autowired
     TodoRepository todoRepository;
 
+    @BeforeEach
+    void setUp() {
+        todoRepository.deleteAll();
+    }
+
     @Test
-    void getAllTodos() throws Exception {
+    void getAllTodosWhenIsEmpty() throws Exception {
         //GIVEN
 
         //WHEN
         mockMvc.perform(MockMvcRequestBuilders.get("/api/todo"))
+                //THEN
+                .andExpect(status().isNoContent())
+                .andExpect(content().string(""));
+    }
 
+    @Test
+    void getAllTodosWhenIsNotEmpty() throws Exception {
+        //GIVEN
+        Todo todo1 = new Todo("1", "test-description", TodoStatus.OPEN);
+        Todo todo2 = new Todo("2", "test-description", TodoStatus.IN_PROCESS);
+
+        todoRepository.save(todo1);
+        todoRepository.save(todo2);
+        //WHEN
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/todo"))
                 //THEN
                 .andExpect(status().isOk())
                 .andExpect(content().json("""
-                            []
+                                           [
+                                              {
+                                                  "id": "1",
+                                                  "description": "test-description",
+                                                  "status": "OPEN"
+                                              },
+                                              {
+                                                  "id": "2",
+                                                  "description": "test-description",
+                                                  "status": "IN_PROGRESS"
+                                              }
+                                           ]
                         """));
-
     }
 
     @Test
@@ -58,7 +88,7 @@ class TodoControllerTest {
                                 """)
                 )
                 //THEN
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(content().json("""
                             {
                                 "description": "test-description",
@@ -123,7 +153,9 @@ class TodoControllerTest {
         //GIVEN
         //WHEN
 
-        assertThrows(ServletException.class, () -> mockMvc.perform(get("/api/todo/1")));
+        mockMvc.perform(get("/api/todo/1"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string("Todo with id: 1 not found!"));
 
     }
 
